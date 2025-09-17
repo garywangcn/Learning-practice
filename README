@@ -1,0 +1,10 @@
+# Prepare
+pip install flask-cors
+pip install flask
+pip install -U openai-whisper
+
+# Run whisper sever
+python transcribe.py
+
+
+# Open Assistant.html by using Chrome and enjoy

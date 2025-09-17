@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Learning Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            height: calc(100vh - 40px);
+        }
+
+        .left-panel, .right-panel {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .left-panel::before, .right-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .panel-content {
+            padding: 30px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 15px;
+            padding: 30px 20px;
+            text-align: center;
+            background: #fafafa;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.1);
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f4ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            color: #ccc;
+            margin-bottom: 15px;
+            transition: color 0.3s ease;
+        }
+
+        .upload-area:hover .upload-icon {
+            color: #667eea;
+        }
+
+        .upload-text {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .upload-subtext {
+            font-size: 0.85rem;
+            color: #999;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .player-section {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .audio-player {
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid #e0e6ff;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .audio-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e0e6ff;
+        }
+
+        .audio-icon {
+            font-size: 2rem;
+            color: #667eea;
+        }
+
+        .audio-details h3 {
+            margin: 0;
+            color: #333;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .audio-details p {
+            margin: 0;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .transcript-container {
+            background: #fff;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e0e6ff;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .transcript-loading {
+            color: #667eea;
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .transcript-text {
+            color: #333;
+        }
+
+        .transcript-segment {
+            display: inline;
+            padding: 2px 0;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .transcript-segment.active {
+            background: linear-gradient(120deg, #667eea, #764ba2);
+            color: white;
+            padding: 2px 4px;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .transcript-segment.clickable {
+            cursor: pointer;
+            border-bottom: 1px dotted #667eea;
+        }
+
+        .transcript-segment.clickable:hover {
+            background: #f0f4ff;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .play-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .play-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .play-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .progress-container {
+            flex-grow: 1;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        .time-display {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: #666;
+            min-width: 100px;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .volume-slider {
+            width: 120px;
+            height: 4px;
+            background: #ddd;
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #667eea;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .keyboard-hint {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .keyboard-hint .key {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-family: monospace;
+        }
+
+        .timestamps-panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .timestamps-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .timestamp-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .timestamp-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .timestamp-item.active {
+            background: #e3f2fd;
+            border-left-color: #2196f3;
+        }
+
+        .timestamp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .timestamp-time {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 0.9rem;
+        }
+
+        .timestamp-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: background 0.2s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(0,0,0,0.1);
+        }
+
+        .timestamp-note {
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 8px;
+            font-size: 0.9rem;
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit;
+        }
+
+        .timestamp-note:focus {
+            border-color: #667eea;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+        }
+
+        .transcript-section {
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 3px solid #28a745;
+        }
+
+        .translation-section {
+            margin-bottom: 10px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .transcript-header, .translation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .transcript-label {
+            font-size: 0.8rem;
+            color: #28a745;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .translation-label {
+            font-size: 0.8rem;
+            color: #ffc107;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .transcript-status, .translation-status {
+            font-size: 0.7rem;
+            color: #666;
+            font-style: italic;
+        }
+
+        .transcript-text, .translation-text {
+            font-size: 0.9rem;
+            color: #333;
+            line-height: 1.4;
+            margin: 5px 0;
+        }
+
+        .translation-text {
+            font-weight: 500;
+            color: #856404;
+        }
+
+        .transcript-actions, .translation-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .transcript-btn, .translation-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .translation-btn {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .transcript-btn:hover {
+            background: #218838;
+        }
+
+        .translation-btn:hover {
+            background: #e0a800;
+        }
+
+        .transcript-btn:disabled, .translation-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .transcript-btn.secondary {
+            background: #6c757d;
+        }
+
+        .translation-btn.secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .transcript-btn.secondary:hover, .translation-btn.secondary:hover {
+            background: #5a6268;
+        }
+
+        .language-selector {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+        }
+
+        .language-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .language-select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+
+        .transcription-error, .translation-error {
+            color: #dc3545;
+            font-size: 0.8rem;
+            font-style: italic;
+            padding: 5px;
+            background: #f8d7da;
+            border-radius: 3px;
+        }
+
+        .no-timestamps {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            padding: 40px 20px;
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .clear-all-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s ease;
+            margin-left: auto;
+        }
+
+        .clear-all-btn:hover {
+            background: #c82333;
+        }
+
+        .transcribe-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            transition: background 0.2s ease;
+        }
+
+        .transcribe-btn:hover {
+            background: #218838;
+        }
+
+        .transcribe-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 1024px) {
+            .main-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+            }
+            
+            .right-panel {
+                max-height: 400px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                gap: 10px;
+                padding: 10px;
+            }
+            
+            .panel-content {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="left-panel">
+            <div class="panel-content">
+                <h1>🎧 Audio Learning Assistant</h1>
+                <p class="subtitle">Upload audio and mark timestamps for sentences you don't understand</p>
+
+                <div class="upload-area" id="audioUpload">
+                    <div class="upload-icon">🎵</div>
+                    <div class="upload-text">Drag & drop audio file here</div>
+                    <div class="upload-subtext">or click to browse (MP3, WAV, OGG, M4A)</div>
+                    <input type="file" class="file-input" id="audioInput" accept="audio/*">
+                </div>
+
+                <div class="player-section">
+                    <div class="audio-player" id="audioPlayer" style="display: none;">
+                        <div class="audio-info" id="audioInfo">
+                            <div class="audio-icon">🎵</div>
+                            <div class="audio-details">
+                                <h3 id="audioTitle">No file selected</h3>
+                                <p id="audioMeta">Upload an audio file to start</p>
+                            </div>
+                        </div>
+
+                        <button class="transcribe-btn" id="transcribeBtn" onclick="audioService.transcribeAudio()" style="display: none;">
+                            🎤 Get Live Transcript
+                        </button>
+
+                        <div class="transcript-container" id="transcriptContainer" style="display: none;">
+                            <div class="transcript-loading" id="transcriptLoading">
+                                ⏳ Transcribing audio... Please wait.
+                            </div>
+                            <div class="transcript-text" id="transcriptText"></div>
+                        </div>
+
+                        <div class="player-controls">
+                            <button class="play-btn" id="playBtn" disabled>▶️</button>
+                            <div class="progress-container" id="progressContainer">
+                                <div class="progress-bar" id="progressBar"></div>
+                            </div>
+                            <div class="time-display">
+                                <span id="currentTime">0:00</span> / <span id="duration">0:00</span>
+                            </div>
+                        </div>
+
+                        <div class="volume-control">
+                            <span>🔊</span>
+                            <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="100">
+                            <span id="volumeValue">100%</span>
+                        </div>
+                    </div>
+
+                    <div class="keyboard-hint">
+                        <strong>💡 Tip:</strong> Press <span class="key">SPACE</span> while playing to mark the sentence you just didn't understand (records 3 seconds back)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="panel-content">
+                <div class="timestamps-panel">
+                    <div style="display: flex; align-items: center; margin-bottom: 20px;">
+                        <h2>🔖 Marked Timestamps</h2>
+                        <button class="clear-all-btn" id="clearAllBtn" onclick="audioService.clearAllTimestamps()">Clear All</button>
+                    </div>
+
+                    <div class="language-selector">
+                        <div class="language-group">
+                            <label for="transcriptionLanguage">🎤 Audio Language:</label>
+                            <select class="language-select" id="transcriptionLanguage">
+                                <option value="en">English</option>
+                                <option value="es">Spanish</option>
+                                <option value="fr">French</option>
+                                <option value="de">German</option>
+                                <option value="it">Italian</option>
+                                <option value="pt">Portuguese</option>
+                                <option value="ru">Russian</option>
+                                <option value="ja">Japanese</option>
+                                <option value="ko">Korean</option>
+                                <option value="zh">Chinese</option>
+                                <option value="ar">Arabic</option>
+                                <option value="hi">Hindi</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-number" id="totalMarks">0</div>
+                            <div class="stat-label">Total Marks</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="avgInterval">0:00</div>
+                            <div class="stat-label">Avg Interval</div>
+                        </div>
+                    </div>
+
+                    <div class="timestamps-list" id="timestampsList">
+                        <div class="no-timestamps">
+                            No timestamps marked yet. Play an audio file and press SPACE to mark sentences you didn't understand (records 3 seconds back).
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class AudioLearningService {
+            constructor() {
+                this.audio = null;
+                this.audioFile = null;
+                this.timestamps = [];
+                this.isPlaying = false;
+                this.transcriptSegments = [];
+                this.currentSegmentIndex = -1;
+                this.isTranscribing = false;
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.setupKeyboardListeners();
+            }
+
+            setupEventListeners() {
+                const audioUpload = document.getElementById('audioUpload');
+                const audioInput = document.getElementById('audioInput');
+                const playBtn = document.getElementById('playBtn');
+                const progressContainer = document.getElementById('progressContainer');
+                const volumeSlider = document.getElementById('volumeSlider');
+
+                // Upload events
+                audioUpload.addEventListener('click', () => audioInput.click());
+                audioUpload.addEventListener('dragover', this.handleDragOver);
+                audioUpload.addEventListener('dragleave', this.handleDragLeave);
+                audioUpload.addEventListener('drop', (e) => this.handleDrop(e));
+                audioInput.addEventListener('change', (e) => this.handleFileSelect(e));
+
+                // Player events
+                playBtn.addEventListener('click', () => this.togglePlayPause());
+                progressContainer.addEventListener('click', (e) => this.seek(e));
+                volumeSlider.addEventListener('input', (e) => this.setVolume(e.target.value));
+            }
+
+            setupKeyboardListeners() {
+                document.addEventListener('keydown', (e) => {
+                    // Only trigger on spacebar and when not typing in an input/textarea
+                    if (e.code === 'Space' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+                        e.preventDefault();
+                        if (this.audio && !this.audio.paused) {
+                            this.markTimestamp();
+                        }
+                    }
+                });
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                e.currentTarget.classList.add('dragover');
+            }
+
+            handleDragLeave(e) {
+                e.preventDefault();
+                e.currentTarget.classList.remove('dragover');
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                e.currentTarget.classList.remove('dragover');
+                const files = Array.from(e.dataTransfer.files);
+                if (files.length > 0) {
+                    this.loadAudioFile(files[0]);
+                }
+            }
+
+            handleFileSelect(e) {
+                const files = Array.from(e.target.files);
+                if (files.length > 0) {
+                    this.loadAudioFile(files[0]);
+                }
+                e.target.value = '';
+            }
+
+            loadAudioFile(file) {
+                if (!this.validateAudioFile(file)) {
+                    alert('Please select a valid audio file (MP3, WAV, OGG, M4A)');
+                    return;
+                }
+
+                // Clean up previous audio
+                if (this.audio) {
+                    this.audio.pause();
+                    URL.revokeObjectURL(this.audio.src);
+                }
+
+                // Clear previous data
+                this.timestamps = [];
+                this.transcriptSegments = [];
+                this.currentSegmentIndex = -1;
+                this.updateTimestampsList();
+                
+                // Hide transcript initially
+                document.getElementById('transcriptContainer').style.display = 'none';
+
+                this.audioFile = file;
+                this.audio = new Audio();
+                this.audio.src = URL.createObjectURL(file);
+
+                // Update UI
+                document.getElementById('audioPlayer').style.display = 'flex';
+                document.getElementById('transcribeBtn').style.display = 'block';
+                document.getElementById('audioTitle').textContent = file.name;
+                document.getElementById('audioMeta').textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+
+                // Setup audio event listeners
+                this.audio.addEventListener('loadedmetadata', () => {
+                    document.getElementById('duration').textContent = this.formatDuration(this.audio.duration);
+                    document.getElementById('playBtn').disabled = false;
+                });
+
+                this.audio.addEventListener('timeupdate', () => {
+                    this.updateProgress();
+                    this.updateActiveTranscriptSegment();
+                });
+                this.audio.addEventListener('ended', () => this.onAudioEnded());
+
+                this.audio.load();
+            }
+
+            validateAudioFile(file) {
+                const audioTypes = ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/x-m4a'];
+                return audioTypes.includes(file.type) || file.name.match(/\.(mp3|wav|ogg|m4a)$/i);
+            }
+
+            async transcribeAudio() {
+                if (!this.audioFile || this.isTranscribing) return;
+
+                this.isTranscribing = true;
+                const transcribeBtn = document.getElementById('transcribeBtn');
+                const transcriptContainer = document.getElementById('transcriptContainer');
+                const transcriptLoading = document.getElementById('transcriptLoading');
+                const transcriptText = document.getElementById('transcriptText');
+
+                // Show loading state with progress
+                transcribeBtn.disabled = true;
+                transcribeBtn.textContent = '⏳ Transcribing...';
+                transcriptContainer.style.display = 'block';
+                transcriptLoading.style.display = 'block';
+                transcriptLoading.innerHTML = `
+                    ⏳ Transcribing audio... Please wait.<br>
+                    <small>This may take several minutes for longer files.</small><br>
+                    <div style="margin-top: 10px; text-align: left;">
+                        <div style="width: 100%; background: #f0f0f0; border-radius: 10px; height: 6px;">
+                            <div id="transcriptionProgress" style="width: 0%; background: linear-gradient(90deg, #667eea, #764ba2); height: 100%; border-radius: 10px; transition: width 0.3s;"></div>
+                        </div>
+                        <small style="color: #666; margin-top: 5px; display: block;">Processing audio file...</small>
+                    </div>
+                `;
+                transcriptText.style.display = 'none';
+
+                // Start a fake progress bar for user feedback
+                let progress = 0;
+                const progressBar = document.getElementById('transcriptionProgress');
+                const progressInterval = setInterval(() => {
+                    progress += Math.random() * 3; // Increment by 0-3% randomly
+                    if (progress > 90) progress = 90; // Cap at 90% until actual completion
+                    if (progressBar) {
+                        progressBar.style.width = `${progress}%`;
+                    }
+                }, 500);
+
+                try {
+                    const formData = new FormData();
+                    formData.append('file', this.audioFile);
+
+                    // Create AbortController for timeout handling
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 300000); // 5 minutes timeout
+
+                    const response = await fetch('http://localhost:5001/transcribe', {
+                        method: 'POST',
+                        body: formData,
+                        signal: controller.signal,
+                        // Optional: Add headers if needed
+                        headers: {
+                            // Don't set Content-Type for FormData - browser will set it with boundary
+                        }
+                    });
+
+                    clearTimeout(timeoutId); // Clear timeout if request completes
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(`HTTP ${response.status}: ${errorText}`);
+                    }
+
+                    const responseText = await response.text();
+                    console.log('Raw response:', responseText); // Debug log
+                    
+                    let data;
+                    try {
+                        data = JSON.parse(responseText);
+                    } catch (parseError) {
+                        throw new Error(`Invalid JSON response: ${responseText.substring(0, 100)}...`);
+                    }
+                    
+                    if (data.segments && data.segments.length > 0) {
+                        // Complete the progress bar
+                        clearInterval(progressInterval);
+                        if (progressBar) {
+                            progressBar.style.width = '100%';
+                        }
+                        
+                        setTimeout(() => {
+                            this.transcriptSegments = data.segments;
+                            this.displayTranscript();
+                            transcribeBtn.textContent = '✅ Transcript Ready';
+                        }, 300); // Small delay to show completion
+                    } else {
+                        clearInterval(progressInterval);
+                        throw new Error('No transcript segments received');
+                    }
+
+                } catch (error) {
+                    clearInterval(progressInterval); // Clear progress interval on error
+                    console.error('Transcription error:', error);
+                    let errorMessage = '';
+                    
+                    if (error.name === 'AbortError') {
+                        errorMessage = `
+                            <span style="color: #dc3545;">⏰ Request timed out</span><br>
+                            <small>The transcription took too long (over 5 minutes). Try with a shorter audio file.</small>
+                        `;
+                    } else if (error.message.includes('Failed to fetch') || error.name === 'TypeError') {
+                        errorMessage = `
+                            <span style="color: #dc3545;">🔌 Connection failed</span><br>
+                            <small>
+                                Possible causes:<br>
+                                • API server not running on localhost:5001<br>
+                                • CORS policy blocking the request<br>
+                                • Firewall blocking the connection<br>
+                                <br>
+                                Try: <code>curl -X POST -F "file=@your-audio.mp3" http://localhost:5001/transcribe</code>
+                            </small>
+                        `;
+                    } else if (error.message.includes('HTTP')) {
+                        errorMessage = `
+                            <span style="color: #dc3545;">❌ Server error</span><br>
+                            <small>Server response: ${error.message}</small>
+                        `;
+                    } else if (error.message.includes('Invalid JSON')) {
+                        errorMessage = `
+                            <span style="color: #dc3545;">📄 Invalid response format</span><br>
+                            <small>Server returned: ${error.message}</small>
+                        `;
+                    } else {
+                        errorMessage = `
+                            <span style="color: #dc3545;">❌ Transcription failed</span><br>
+                            <small>${error.message || 'Unknown error occurred'}</small>
+                        `;
+                    }
+                    
+                    transcriptLoading.innerHTML = errorMessage;
+                    transcribeBtn.textContent = '🔄 Retry Transcription';
+                    transcribeBtn.disabled = false;
+                }
+
+                this.isTranscribing = false;
+            }
+
+            displayTranscript() {
+                const transcriptLoading = document.getElementById('transcriptLoading');
+                const transcriptText = document.getElementById('transcriptText');
+
+                transcriptLoading.style.display = 'none';
+                transcriptText.style.display = 'block';
+
+                // Create clickable transcript segments with line breaks for each segment
+                transcriptText.innerHTML = this.transcriptSegments.map((segment, index) => {
+                    const startTime = this.formatDuration(segment.start);
+                    const endTime = this.formatDuration(segment.end);
+                    return `
+                        <div class="transcript-line" style="margin-bottom: 8px; padding: 8px; border-left: 3px solid #e0e6ff; background: #f8f9ff;">
+                            <div style="font-size: 0.8rem; color: #667eea; font-weight: bold; margin-bottom: 4px;">
+                                ${startTime} - ${endTime}
+                            </div>
+                            <span class="transcript-segment clickable" data-segment="${index}" data-start="${segment.start}" data-end="${segment.end}" 
+                                  style="cursor: pointer; line-height: 1.4;">${segment.text.trim()}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                // Add click listeners to segments
+                const segments = document.querySelectorAll('.transcript-segment.clickable');
+                segments.forEach(segment => {
+                    segment.addEventListener('click', (e) => {
+                        const startTime = parseFloat(e.target.dataset.start);
+                        this.jumpToTime(startTime);
+                    });
+                });
+            }
+
+            updateActiveTranscriptSegment() {
+                if (!this.audio || this.transcriptSegments.length === 0) return;
+
+                const currentTime = this.audio.currentTime;
+                let activeIndex = -1;
+
+                // Find the current active segment
+                for (let i = 0; i < this.transcriptSegments.length; i++) {
+                    const segment = this.transcriptSegments[i];
+                    if (currentTime >= segment.start && currentTime <= segment.end) {
+                        activeIndex = i;
+                        break;
+                    }
+                }
+
+                // Update highlighting if segment changed
+                if (activeIndex !== this.currentSegmentIndex) {
+                    // Remove previous highlighting
+                    const prevSegment = document.querySelector('.transcript-segment.active');
+                    if (prevSegment) {
+                        prevSegment.classList.remove('active');
+                    }
+
+                    // Add new highlighting
+                    if (activeIndex >= 0) {
+                        const currentSegment = document.querySelector(`[data-segment="${activeIndex}"]`);
+                        if (currentSegment) {
+                            currentSegment.classList.add('active');
+                            // Scroll into view if needed
+                            currentSegment.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        }
+                    }
+
+                    this.currentSegmentIndex = activeIndex;
+                }
+            }
+
+            togglePlayPause() {
+                if (!this.audio) return;
+
+                if (this.isPlaying) {
+                    this.pause();
+                } else {
+                    this.play();
+                }
+            }
+
+            play() {
+                if (!this.audio) return;
+
+                this.audio.play().then(() => {
+                    this.isPlaying = true;
+                    document.getElementById('playBtn').textContent = '⏸️';
+                }).catch(error => {
+                    console.error('Error playing audio:', error);
+                });
+            }
+
+            pause() {
+                if (!this.audio) return;
+
+                this.audio.pause();
+                this.isPlaying = false;
+                document.getElementById('playBtn').textContent = '▶️';
+            }
+
+            seek(event) {
+                if (!this.audio) return;
+
+                const progressContainer = event.currentTarget;
+                const rect = progressContainer.getBoundingClientRect();
+                const clickX = event.clientX - rect.left;
+                const percentage = clickX / rect.width;
+                const newTime = percentage * this.audio.duration;
+
+                this.audio.currentTime = newTime;
+            }
+
+            setVolume(volume) {
+                if (!this.audio) return;
+
+                this.audio.volume = volume / 100;
+                document.getElementById('volumeValue').textContent = `${volume}%`;
+            }
+
+            updateProgress() {
+                if (!this.audio) return;
+
+                const progress = (this.audio.currentTime / this.audio.duration) * 100;
+                document.getElementById('progressBar').style.width = `${progress || 0}%`;
+                document.getElementById('currentTime').textContent = this.formatDuration(this.audio.currentTime);
+            }
+
+            onAudioEnded() {
+                this.isPlaying = false;
+                document.getElementById('playBtn').textContent = '▶️';
+            }
+
+            markTimestamp() {
+                if (!this.audio) return;
+
+                const currentTime = this.audio.currentTime;
+                // Record timestamp 3 seconds before current position (T-3s)
+                const recordTime = Math.max(0, currentTime - 3);
+                
+                // Check if we already have a timestamp very close to this position (within 1 second)
+                const existingTimestamp = this.timestamps.find(t => Math.abs(t.time - recordTime) < 1);
+                if (existingTimestamp) {
+                    // If timestamp already exists nearby, just jump to it instead of creating duplicate
+                    this.jumpToTimestamp(existingTimestamp.time);
+                    return;
+                }
+
+                // Get the transcript text for this timestamp if available
+                let transcriptText = '';
+                if (this.transcriptSegments.length > 0) {
+                    const matchingSegment = this.transcriptSegments.find(segment => 
+                        recordTime >= segment.start && recordTime <= segment.end
+                    );
+                    if (matchingSegment) {
+                        transcriptText = matchingSegment.text.trim();
+                    }
+                }
+
+                const timestamp = {
+                    id: Date.now(),
+                    time: recordTime,
+                    formattedTime: this.formatDuration(recordTime),
+                    currentTime: currentTime,
+                    currentFormattedTime: this.formatDuration(currentTime),
+                    note: '',
+                    transcriptText: transcriptText,
+                    translation: null,
+                    translationStatus: 'pending' // pending, processing, completed, error
+                };
+
+                this.timestamps.push(timestamp);
+                this.timestamps.sort((a, b) => a.time - b.time);
+                this.updateTimestampsList();
+                this.updateStats();
+
+                // Brief pause to indicate the mark was registered
+                const wasPlaying = !this.audio.paused;
+                this.audio.pause();
+                setTimeout(() => {
+                    if (wasPlaying) {
+                        this.audio.play();
+                    }
+                }, 200);
+            }
+
+            updateTimestampsList() {
+                const container = document.getElementById('timestampsList');
+                
+                if (this.timestamps.length === 0) {
+                    container.innerHTML = `
+                        <div class="no-timestamps">
+                            No timestamps marked yet. Play an audio file and press SPACE to mark points you don't understand.
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = this.timestamps.map(timestamp => `
+                    <div class="timestamp-item" onclick="audioService.jumpToTimestamp(${timestamp.time})">
+                        <div class="timestamp-header">
+                            <span class="timestamp-time">
+                                ${timestamp.formattedTime}
+                                ${timestamp.currentTime ? `<span style="color: #999; font-size: 0.8em; font-weight: normal;"> (marked at ${timestamp.currentFormattedTime})</span>` : ''}
+                            </span>
+                            <div class="timestamp-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); audioService.jumpToTimestamp(${timestamp.time})" title="Jump to this time">
+                                    ⏯️
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); audioService.removeTimestamp(${timestamp.id})" title="Remove timestamp">
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
+                        
+                        ${timestamp.transcriptText ? `
+                        <div class="transcript-section">
+                            <div class="transcript-header">
+                                <span class="transcript-label">📝 Transcript Text</span>
+                                <span class="transcript-status">From audio transcription</span>
+                            </div>
+                            <div class="transcript-text">"${timestamp.transcriptText}"</div>
+                            <div class="transcript-actions">
+                                <button class="transcript-btn secondary" onclick="event.stopPropagation(); audioService.copyText(${timestamp.id})">
+                                    📋 Copy Text
+                                </button>
+                            </div>
+                        </div>
+                        ` : `
+                        <div class="transcript-section" style="background: #fff3cd; border-left-color: #ffc107;">
+                            <div class="transcript-header">
+                                <span class="transcript-label" style="color: #856404;">📝 No Transcript Available</span>
+                                <span class="transcript-status">Transcribe audio first to see text</span>
+                            </div>
+                            <div class="transcript-text" style="color: #856404; font-style: italic;">
+                                Click "Get Live Transcript" to generate transcript text for marked timestamps.
+                            </div>
+                        </div>
+                        `}
+                        
+                        <textarea 
+                            class="timestamp-note" 
+                            placeholder="Add your notes about this confusing sentence..."
+                            onchange="audioService.updateTimestampNote(${timestamp.id}, this.value)"
+                            onclick="event.stopPropagation()"
+                        >${timestamp.note}</textarea>
+                    </div>
+                `).join('');
+            }
+
+            jumpToTimestamp(time) {
+                if (!this.audio) return;
+
+                this.audio.currentTime = time;
+                if (!this.isPlaying) {
+                    this.play();
+                }
+
+                // Highlight the timestamp briefly
+                const items = document.querySelectorAll('.timestamp-item');
+                items.forEach(item => item.classList.remove('active'));
+                
+                const targetItem = [...items].find(item => 
+                    item.onclick && item.onclick.toString().includes(time.toString())
+                );
+                if (targetItem) {
+                    targetItem.classList.add('active');
+                    setTimeout(() => targetItem.classList.remove('active'), 2000);
+                }
+            }
+
+            updateTimestampNote(id, note) {
+                const timestamp = this.timestamps.find(t => t.id === id);
+                if (timestamp) {
+                    timestamp.note = note;
+                }
+            }
+
+            removeTimestamp(id) {
+                this.timestamps = this.timestamps.filter(t => t.id !== id);
+                this.updateTimestampsList();
+                this.updateStats();
+            }
+
+            clearAllTimestamps() {
+                if (this.timestamps.length === 0) return;
+                
+                if (confirm('Are you sure you want to clear all timestamps? This cannot be undone.')) {
+                    this.timestamps = [];
+                    this.updateTimestampsList();
+                    this.updateStats();
+                }
+            }
+
+            updateStats() {
+                document.getElementById('totalMarks').textContent = this.timestamps.length;
+                
+                if (this.timestamps.length > 1) {
+                    const intervals = [];
+                    for (let i = 1; i < this.timestamps.length; i++) {
+                        intervals.push(this.timestamps[i].time - this.timestamps[i-1].time);
+                    }
+                    const avgInterval = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+                    document.getElementById('avgInterval').textContent = this.formatDuration(avgInterval);
+                } else {
+                    document.getElementById('avgInterval').textContent = '0:00';
+                }
+            }
+
+            copyText(timestampId) {
+                const timestamp = this.timestamps.find(t => t.id === timestampId);
+                if (timestamp && timestamp.transcriptText) {
+                    navigator.clipboard.writeText(timestamp.transcriptText).then(() => {
+                        // Brief visual feedback
+                        const button = event.target;
+                        const originalText = button.textContent;
+                        button.textContent = '✅ Copied!';
+                        setTimeout(() => {
+                            button.textContent = originalText;
+                        }, 1500);
+                    }).catch(err => {
+                        console.error('Failed to copy text:', err);
+                    });
+                }
+            }
+
+            getLanguageName(code) {
+                const languageNames = {
+                    'en': 'English',
+                    'es': 'Spanish',
+                    'fr': 'French',
+                    'de': 'German',
+                    'it': 'Italian',
+                    'pt': 'Portuguese',
+                    'ru': 'Russian',
+                    'ja': 'Japanese',
+                    'ko': 'Korean',
+                    'zh': 'Chinese',
+                    'ar': 'Arabic',
+                    'hi': 'Hindi'
+                };
+                return languageNames[code] || code.toUpperCase();
+            }
+
+            formatDuration(seconds) {
+                if (!seconds || isNaN(seconds)) return '0:00';
+                
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = Math.floor(seconds % 60);
+                return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // Initialize the service
+        const audioService = new AudioLearningService();
+    </script>
+</body>
+</html>
